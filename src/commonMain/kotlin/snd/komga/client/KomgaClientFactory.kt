@@ -47,17 +47,23 @@ class KomgaClientFactory private constructor(
             }
 
             install(ContentNegotiation) { json(json) }
+            val apiKeyProvider = builder.apiKey
             defaultRequest {
                 url {
                     this.takeFrom(baseUrl())
                     this.pathSegments = this.pathSegments.filter { it.isNotBlank() } + "" // always add trailing slash
+                }
+
+                val apiKey = apiKeyProvider?.invoke()
+                if (apiKey != null) {
+                    header("X-API-Key", apiKeyProvider())
                 }
             }
 
             val username = builder.username
             val password = builder.password
             val useragent = builder.useragent
-            if (username != null && password != null) {
+            if (apiKeyProvider == null && username != null && password != null) {
                 install(Auth) {
                     basic {
                         credentials { BasicAuthCredentials(username = username, password = password) }
@@ -98,7 +104,7 @@ class KomgaClientFactory private constructor(
                 url("sse/v1/events")
                 timeout {
                     requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                    socketTimeoutMillis= HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                    socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                     connectTimeoutMillis = 30_000
                 }
             },
@@ -115,6 +121,7 @@ class KomgaClientFactory private constructor(
         internal var username: String? = null
         internal var password: String? = null
         internal var useragent: String? = null
+        internal var apiKey: (() -> String?)? = null
 
         fun ktor(ktor: HttpClient) = apply {
             this.ktor = ktor
@@ -142,6 +149,10 @@ class KomgaClientFactory private constructor(
 
         fun password(password: String) = apply {
             this.password = password
+        }
+
+        fun apiKey(apiKey: () -> String?) = apply {
+            this.apiKey = apiKey
         }
 
         fun build(): KomgaClientFactory {

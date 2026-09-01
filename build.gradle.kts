@@ -1,7 +1,8 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.mavenPublish)
@@ -9,17 +10,19 @@ plugins {
 }
 
 group = "io.github.snd-r"
-version = "0.10.2"
+version = "0.11.0"
 
 kotlin {
-    androidTarget {
+    android {
+        namespace = "snd.komga.client"
+        compileSdk = 37
+        minSdk = 26
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-        publishLibraryVariants("release")
     }
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
-    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         outputModuleName = "komga-client"
         browser()
@@ -40,19 +43,6 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.ktor.sse)
         }
-    }
-
-}
-android {
-    namespace = "snd.komga.client"
-    compileSdk = 36
-
-    defaultConfig {
-        minSdk = 26
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
     }
 
 }
